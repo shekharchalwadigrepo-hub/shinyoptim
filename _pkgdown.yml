@@ -1,0 +1,40 @@
+url: https://shekharchalwadigrepo-hub.github.io/shinyoptim
+template:
+  bootstrap: 5
+  bootswatch: cosmo
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+  components:
+    articles:
+      text: Articles
+      menu:
+      - text: Getting started
+        href: articles/getting-started.html
+
+reference:
+  - title: Auditing
+    contents:
+      - audit_shiny_app
+      - suggest_optimizations
+      - optimization_report
+  - title: Helpers
+    contents:
+      - cached_reactive
+      - debounced_input
+      - efficient_data_load
+      - extended_task_wrapper
+      - event_bound
+      - memory_tips
+      - print_memory_tips
+      - data_module_template
+      - shinyproxy_snippet
+      - create_sample_slow_app
+
+articles:
+  - title: Getting started
+    navbar: ~
+    contents:
+      - getting-started

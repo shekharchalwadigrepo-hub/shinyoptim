@@ -1,0 +1,16 @@
+citHeader("To cite shinyoptim in publications use:")
+
+citEntry(
+  entry = "Manual",
+  title = "shinyoptim: Tools for Optimizing and Scaling R Shiny Applications",
+  author = personList(as.person("Shekhar Eranna Chalwadi")),
+  year = "2026",
+  note = "R package version 0.1.0",
+  url = "https://github.com/shekharchalwadigrepo-hub/shinyoptim",
+  textVersion = paste(
+    "Shekhar Eranna Chalwadi (2026).",
+    "shinyoptim: Tools for Optimizing and Scaling R Shiny Applications.",
+    "R package version 0.1.0.",
+    "https://github.com/shekharchalwadigrepo-hub/shinyoptim"
+  )
+)

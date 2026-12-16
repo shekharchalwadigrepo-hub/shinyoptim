@@ -1,0 +1,268 @@
+---
+title: "Getting started with shinyoptim"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with shinyoptim}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(shinyoptim)
+```
+
+# Introduction
+
+`shinyoptim` provides higher-level tools for optimizing and scaling Shiny apps: static auditing of common anti-patterns, prioritized suggestions, and convenient helpers for caching, async work, efficient data loading, and memory-conscious patterns.
+
+# 1. Auditing a slow app
+
+The package ships with a deliberately slow sample app and a function to create one on demand.
+
+```{r, eval = FALSE}
+# Use the included example
+app_path <- system.file("examples/slow_app", package = "shinyoptim")
+findings <- audit_shiny_app(app_path)
+print(findings)
+
+# Or create a temporary copy
+tmp <- tempfile()
+create_sample_slow_app(tmp)
+optimization_report(tmp)
+```
+
+Typical findings include:
+
+- Data loading + `Sys.sleep` inside a reactive
+- `renderPlot` without `bindCache`
+- `renderTable` instead of a server-side table
+- Chatty inputs without debounce
+- Missing `req()` guards
+
+# 2. Applying the helpers
+
+## Cached reactive
+
+```{r, eval = FALSE}
+server <- function(input, output, session) {
+  # Data is assumed to be loaded once in global scope
+  filtered <- cached_reactive({
+    req(input$category)
+    big_data[big_data$category == input$category, ]
+  }, input$category)
+
+  output$plot <- renderPlot({
+    plot(filtered())
+  }) |> bindCache(input$category)
+}
+```
+
+## Debounced input
+
+```{r, eval = FALSE}
+server <- function(input, output, session) {
+  # Avoid re-computing on every keystroke
+  search <- debounced_input(reactive(input$search), millis = 400)
+
+  results <- reactive({
+    req(search())
+    data[grepl(search(), data$name, ignore.case = TRUE), ]
+  })
+}
+```
+
+## Efficient data loading
+
+```{r}
+# These return expressions you can evaluate or print
+efficient_data_load("data/sales.feather", "arrow")
+efficient_data_load("data/sales.csv", "data.table")
+efficient_data_load("data/sales.qs", "qs")
+```
+
+## ExtendedTask (Shiny >= 1.8.1)
+
+```{r, eval = FALSE}
+task <- extended_task_wrapper(function(n) {
+  Sys.sleep(2)
+  rnorm(n)
+})
+
+# In server:
+# observeEvent(input$go, task$invoke(input$n))
+# output$result <- renderPrint(task$result())
+```
+
+## Event binding
+
+```{r, eval = FALSE}
+# Only recompute when the button is pressed
+heavy <- event_bound(
+  reactive({
+    expensive_model(input$params)
+  }),
+  input$go
+)
+```
+
+# 3. Memory tips and module template
+
+```{r}
+print_memory_tips()
+```
+
+```{r, eval = FALSE}
+# Generate a starter module
+cat(data_module_template("sales"))
+```
+
+# 4. ShinyProxy snippet
+
+```{r}
+cat(shinyproxy_snippet("myapp", "myorg/myapp:latest"))
+```
+
+# 5. Full workflow example
+
+```{r, eval = FALSE}
+# 1. Create and audit
+tmp <- tempfile()
+create_sample_slow_app(tmp)
+optimization_report(tmp)
+
+# 2. Get suggestions
+suggest_optimizations(audit_shiny_app(tmp))
+
+# 3. Review memory advice
+print_memory_tips()
+
+# 4. Generate a module for the optimized version
+cat(data_module_template("data"))
+```
+
+# 6. Easy scaling
+
+`shinyoptim` also makes scaling straightforward once the app is optimized.
+
+```{r}
+# Tips tailored to expected concurrent users
+print_scaling_tips(10)
+print_scaling_tips(50)
+print_scaling_tips(200)
+```
+
+```{r}
+# Starting ShinyProxy config with resource limits
+cat(shinyproxy_scaling_snippet(
+  "myapp",
+  "myorg/myapp:latest",
+  memory = "2G",
+  cpu = 1,
+  max_instances = 5
+))
+```
+
+Recommended scaling path:
+
+1. Optimize the single process (audit + `cached_reactive` + debounce + async).
+2. Measure with `shinyloadtest`.
+3. Add processes/containers (ShinyProxy, Shiny Server Pro, or Posit Connect).
+4. Share caches (disk or Redis) across processes.
+5. Monitor and adjust.
+
+# 7. Mature end-to-end example: Audit → Optimize → Scale
+
+This section shows a complete realistic workflow.
+
+## One-call suggestions
+
+```{r, eval = FALSE}
+# Easiest way to get suggestions
+result <- get_optimization_suggestions("path/to/app")
+
+# Or on the sample
+app_path <- system.file("examples/slow_app", package = "shinyoptim")
+get_optimization_suggestions(app_path)
+```
+
+## Audit
+
+```{r, eval = FALSE}
+library(shinyoptim)
+
+# Use the included slow sample (or create one)
+app_path <- system.file("examples/slow_app", package = "shinyoptim")
+# create_sample_slow_app("my_slow_app")   # alternative
+
+findings <- audit_shiny_app(app_path)
+print(findings)
+
+optimization_report(app_path)
+```
+
+## Optimize
+
+```{r, eval = FALSE}
+# Sketch of an optimized server (data loaded once in global scope)
+server <- function(input, output, session) {
+  # Debounce chatty inputs
+  bins   <- debounced_input(reactive(input$bins), millis = 300)
+  search <- debounced_input(reactive(input$filter), millis = 400)
+
+  # Cached reactive
+  plot_data <- cached_reactive({
+    req(bins())
+    # faithful (or your dataset) is already available
+    faithful[, 2]
+  }, bins())
+
+  # Cached plot
+  output$distPlot <- renderPlot({
+    req(plot_data())
+    hist(plot_data(), breaks = bins(), col = "steelblue", border = "white")
+  }) |> bindCache(bins())
+
+  # Longer work with ExtendedTask (Shiny >= 1.8.1)
+  # task <- extended_task_wrapper(function(n) { Sys.sleep(1); rnorm(n) })
+  # observeEvent(input$go, task$invoke(100))
+}
+
+print_memory_tips()
+cat(data_module_template("data"))
+```
+
+## Scale
+
+```{r}
+print_scaling_tips(20)
+print_scaling_tips(100)
+
+cat(shinyproxy_scaling_snippet(
+  app_name     = "optimized-app",
+  image        = "myorg/optimized-app:1.0",
+  memory       = "2G",
+  cpu          = 1,
+  max_instances = 5
+))
+```
+
+## One-liner full path
+
+```{r, eval = FALSE}
+tmp <- tempfile()
+create_sample_slow_app(tmp)
+
+optimization_report(tmp)
+suggest_optimizations(audit_shiny_app(tmp))
+print_scaling_tips(50)
+print_memory_tips()
+```
+
+The package ships with both a slow sample (`inst/examples/slow_app`) and the helpers needed to turn it into a scalable application.
