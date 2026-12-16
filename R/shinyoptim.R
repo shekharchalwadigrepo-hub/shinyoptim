@@ -47,7 +47,7 @@ audit_shiny_app <- function(path = ".", recursive = TRUE) {
       context = "reactive\\(|render[A-Z]",
       issue = "Possible data loading inside reactive or render function",
       severity = "high",
-      suggestion = "Move data loading to global scope, a module initializer, or use efficient formats (arrow, qs) + caching. Load once, not per session/reactive."
+      suggestion = "Move data loading to global scope, a module initializer, or use efficient formats (arrow, data.table) + caching. Load once, not per session/reactive."
     ),
     list(
       regex = "renderPlot\\(|renderPlotly\\(|renderHighchart",
@@ -199,7 +199,7 @@ suggest_optimizations <- function(audit_results = NULL) {
     "2. Use shiny::bindCache() on expensive reactives and render* functions (especially plots).",
     "3. Apply shiny::debounce() or throttle() to chatty inputs (sliders, free-text search).",
     "4. Guard computations with req() so they only run when inputs are ready.",
-    "5. Prefer efficient data formats: arrow::read_feather/parquet, qs::qread, data.table::fread, or vroom.",
+    "5. Prefer efficient data formats: arrow::read_feather/parquet, data.table::fread, or vroom.",
     "6. Load data once (global or module init), not inside reactives.",
     "7. Offload long-running work with promises + future, or Shiny's ExtendedTask (1.8.1+).",
     "8. For large tables use server-side processing (DT::renderDT, reactable).",
@@ -250,13 +250,12 @@ cached_reactive <- function(expr, ..., cache = "app") {
 #' Suggest or return an efficient data-loading expression
 #'
 #' @param path Character string. Path to the data file.
-#' @param format Character. Preferred format. One of "arrow", "qs", "data.table", "vroom", "rds".
+#' @param format Character. Preferred format. One of "arrow", "data.table", "vroom", "rds".
 #' @return A language object (call) that can be printed or evaluated.
 #' @export
 #' @examples
 #' # Different formats
 #' efficient_data_load("data/sales.feather", "arrow")
-#' efficient_data_load("data/sales.qs", "qs")
 #' efficient_data_load("data/sales.csv", "data.table")
 #' efficient_data_load("data/sales.csv", "vroom")
 #' efficient_data_load("data/sales.rds", "rds")
@@ -265,7 +264,7 @@ cached_reactive <- function(expr, ..., cache = "app") {
 #' # Evaluate the expression
 #' data <- eval(efficient_data_load("data/sales.feather", "arrow"))
 #' }
-efficient_data_load <- function(path, format = c("arrow", "qs", "data.table", "vroom", "rds")) {
+efficient_data_load <- function(path, format = c("arrow", "data.table", "vroom", "rds")) {
   if (!is.character(path) || length(path) != 1) {
     cli::cli_abort("{.arg path} must be a single character string.")
   }
@@ -273,7 +272,6 @@ efficient_data_load <- function(path, format = c("arrow", "qs", "data.table", "v
 
   expr <- switch(format,
     arrow      = rlang::expr(arrow::read_feather(!!path)),
-    qs         = rlang::expr(qs::qread(!!path)),
     data.table = rlang::expr(data.table::fread(!!path)),
     vroom      = rlang::expr(vroom::vroom(!!path)),
     rds        = rlang::expr(readRDS(!!path))
@@ -357,7 +355,7 @@ optimization_report <- function(path = ".") {
 memory_tips <- function() {
   c(
     "Load data once in global scope or a shared module, not per session.",
-    "Prefer arrow / qs / data.table over base data.frame for large datasets.",
+    "Prefer arrow / data.table over base data.frame for large datasets.",
     "Avoid <<- and large objects in the global environment that prevent GC.",
     "Use bindCache with disk or Redis backend for large intermediate results.",
     "Call gc() sparingly after large operations if memory pressure is observed.",
