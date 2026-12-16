@@ -9,7 +9,8 @@
   `extended_task_wrapper()`, `event_bound()`, `memory_tips()`, `data_module_template()`,
   `shinyproxy_snippet()`, and `create_sample_slow_app()`.
 * Includes a sample slow app under `inst/examples/slow_app/`.
-* Added `get_optimization_suggestions()` — convenience function that audits and returns prioritized suggestions in one call.
+* Vignette now includes a complete example that uses every public function.
+* Fixed missing `@export` on `shinyproxy_snippet` (vignette build failure).
 * Mature end-to-end vignette section covering Audit → Optimize → Scale.
 * Added optimized sample app under `inst/examples/optimized_app/`.
 * Easy scaling helpers: `scaling_tips()`, `print_scaling_tips()`, and `shinyproxy_scaling_snippet()`.
