@@ -6,12 +6,14 @@ Authors@R:
 Description: Provides higher-level tools for diagnosing and improving the
     performance and scalability of Shiny applications. Includes static
     auditing of common anti-patterns, prioritized optimization suggestions,
-    and convenient helpers for caching, efficient data loading, debouncing,
-    and asynchronous patterns. Complements lower-level packages such as
-    'profvis', 'shinyloadtest', and the caching facilities in 'shiny'.
+    and convenient helpers for caching, efficient data loading, delayed
+    input reactions, and asynchronous patterns. Complements lower-level
+    packages such as 'profvis', 'shinyloadtest', and the caching facilities
+    in 'shiny'.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
 Depends: R (>= 4.1.0)
 Imports:
     shiny (>= 1.6.0),
@@ -25,7 +27,6 @@ Suggests:
     cachem,
     data.table,
     arrow,
-    qs,
     vroom,
     testthat (>= 3.0.0),
     knitr,
@@ -37,4 +38,3 @@ BugReports: https://github.com/shekharchalwadigrepo-hub/shinyoptim/issues
 VignetteBuilder: knitr
 Config/Needs/website: pkgdown
 Language: en-US
-Config/roxygen2/version: 8.1.2

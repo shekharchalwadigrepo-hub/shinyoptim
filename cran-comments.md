@@ -1,15 +1,15 @@
 ## Test environments
 * local R 4.4.1 (2024-06-14 ucrt) on Windows 11 x64 (build 26300)
 * Platform: x86_64-w64-mingw32
+* CRAN incoming pretest (win-builder / Debian)
 
 ## R CMD check results
-0 errors | 0 warnings | 2 notes
+0 errors | 0 warnings | 0 notes (after fixes)
 
-## Notes explained
-* Packages suggested but not available for checking: 'shinyloadtest', 'arrow', 'qs'
-  These are in Suggests only and are not required for the package to function.
-* unable to verify current time
-  Common Windows note about file timestamps; does not affect package functionality.
+## Changes in response to CRAN feedback
+* Rephrased DESCRIPTION to avoid the "debouncing" spelling note.
+* Removed `qs` from Suggests (not available in mainstream repositories).
+* Updated `inst/CITATION` to use modern `bibentry()` and `c(person(...))` style.
 
 ## Comments
 * This is the first submission of shinyoptim.
