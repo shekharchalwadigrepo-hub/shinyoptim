@@ -37,7 +37,8 @@ test_that("create_sample_slow_app works", {
   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
   path <- create_sample_slow_app(tmp)
   expect_true(file.exists(file.path(path, "app.R")))
-  expect_true(grepl("Slow Sample", readLines(file.path(path, "app.R"), n = 5)[3]))
+  content <- paste(readLines(file.path(path, "app.R")), collapse = "\n")
+  expect_true(grepl("Slow Sample App", content))
 })
 
 test_that("data_module_template returns character", {

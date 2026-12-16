@@ -183,6 +183,7 @@ empty_findings <- function() {
 #'
 #' @param audit_results Optional data.frame from `audit_shiny_app()`.
 #' @return A character vector of recommendations, ordered by typical impact.
+#' @export
 #' @examples
 #' # Basic suggestions
 #' suggest_optimizations()
@@ -194,7 +195,7 @@ empty_findings <- function() {
 #' }
 suggest_optimizations <- function(audit_results = NULL) {
   base <- c(
-    "1. Profile first with profvis::profvis() — measure, don't guess the bottleneck.",
+    "1. Profile first with profvis::profvis() -- measure, don't guess the bottleneck.",
     "2. Use shiny::bindCache() on expensive reactives and render* functions (especially plots).",
     "3. Apply shiny::debounce() or throttle() to chatty inputs (sliders, free-text search).",
     "4. Guard computations with req() so they only run when inputs are ready.",
@@ -311,6 +312,7 @@ debounced_input <- function(input_reactive, millis = 300) {
 #'
 #' @param path Path to the Shiny app.
 #' @return Invisibly returns the findings; prints a summary report.
+#' @export
 #' @examples
 #' \dontrun{
 #' # Full report on current directory
@@ -347,6 +349,7 @@ optimization_report <- function(path = ".") {
 #' Returns a character vector of practical memory-related tips for Shiny apps.
 #'
 #' @return Character vector of tips.
+#' @export
 #' @examples
 #' tips <- memory_tips()
 #' print(tips)
@@ -397,6 +400,7 @@ extended_task_wrapper <- function(fn, ...) {
 #'
 #' @param module_id Default module ID.
 #' @return Character string with the module code (can be cat()ed or written to file).
+#' @export
 #' @examples
 #' # Print a template
 #' cat(data_module_template("sales"))
@@ -465,6 +469,7 @@ event_bound <- function(x, ...) {
 #' @param app_name Name of the app.
 #' @param image Docker image name.
 #' @return Character string with YAML snippet.
+#' @export
 #' @examples
 #' cat(shinyproxy_snippet("myapp", "myorg/myapp:latest"))
 #' cat(shinyproxy_snippet("dashboard", "registry.example.com/dashboard:1.2"))
@@ -486,6 +491,7 @@ shinyproxy_snippet <- function(app_name = "myapp", image = "myorg/myapp:latest")
 #'
 #' @param path Directory to create the app in (will be created if needed).
 #' @return Path to the created app (invisibly).
+#' @export
 #' @examples
 #' \dontrun{
 #' # Create in a temporary directory

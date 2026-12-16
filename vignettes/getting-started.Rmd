@@ -125,7 +125,7 @@ cat(data_module_template("sales"))
 
 # 4. ShinyProxy snippet
 
-```{r}
+```{r, eval = FALSE}
 cat(shinyproxy_snippet("myapp", "myorg/myapp:latest"))
 ```
 
@@ -266,3 +266,131 @@ print_memory_tips()
 ```
 
 The package ships with both a slow sample (`inst/examples/slow_app`) and the helpers needed to turn it into a scalable application.
+
+# 8. End-to-end example: Slow app → Audit → Optimize → Scale
+
+This is a complete realistic workflow using the package.
+
+## Step 1: Start with a slow app
+
+```{r, eval = FALSE}
+library(shinyoptim)
+
+# Create a deliberately slow sample app
+tmp <- tempfile()
+create_sample_slow_app(tmp)
+```
+
+## Step 2: Audit and get suggestions
+
+```{r, eval = FALSE}
+# Full audit + prioritized suggestions in one call
+result <- get_optimization_suggestions(tmp)
+
+# Or the detailed versions
+findings <- audit_shiny_app(tmp)
+print(findings)
+
+optimization_report(tmp)
+suggest_optimizations(findings)
+```
+
+Typical findings you will see:
+- Data loading / `Sys.sleep` inside a reactive
+- Plot without caching
+- Chatty inputs without debounce
+- `renderTable` instead of a better table
+
+## Step 3: Optimize the app
+
+Here is the optimized version of the same app (you can copy this into a new `app.R`):
+
+```{r, eval = FALSE}
+library(shiny)
+library(shinyoptim)
+
+# Load data once (global scope)
+data <- faithful
+
+ui <- fluidPage(
+  titlePanel("Optimized App"),
+  sidebarLayout(
+    sidebarPanel(
+      sliderInput("bins", "Number of bins:", min = 1, max = 50, value = 30),
+      textInput("filter", "Filter:"),
+      actionButton("go", "Compute")
+    ),
+    mainPanel(
+      plotOutput("distPlot")
+    )
+  )
+)
+
+server <- function(input, output, session) {
+  # Debounce chatty inputs
+  bins <- debounced_input(reactive(input$bins), millis = 300)
+
+  # Cached reactive
+  plot_data <- cached_reactive({
+    req(bins())
+    data[, 2]
+  }, bins())
+
+  # Cached plot
+  output$distPlot <- renderPlot({
+    req(plot_data())
+    hist(plot_data(), breaks = bins(),
+         col = "steelblue", border = "white")
+  }) |> bindCache(bins())
+
+  # Optional: long work with ExtendedTask
+  # task <- extended_task_wrapper(function(n) { Sys.sleep(1); rnorm(n) })
+  # observeEvent(input$go, task$invoke(100))
+}
+
+shinyApp(ui, server)
+```
+
+Additional helpers you can use while optimizing:
+
+```{r, eval = FALSE}
+# Efficient data loading
+efficient_data_load("data/big.feather", "arrow")
+efficient_data_load("data/big.csv", "data.table")
+
+# Module template
+cat(data_module_template("sales"))
+
+# Memory advice
+print_memory_tips()
+```
+
+## Step 4: Scale the optimized app
+
+```{r, eval = FALSE}
+# Advice based on expected concurrent users
+print_scaling_tips(20)
+print_scaling_tips(100)
+
+# Ready-to-use ShinyProxy config
+cat(shinyproxy_scaling_snippet(
+  app_name      = "optimized-app",
+  image         = "myorg/optimized-app:1.0",
+  memory        = "2G",
+  cpu           = 1,
+  max_instances = 5
+))
+
+# Basic snippet
+cat(shinyproxy_snippet("myapp", "myorg/myapp:latest"))
+```
+
+## Summary of the full path
+
+1. **Create / take a slow app** → `create_sample_slow_app()`
+2. **Audit** → `audit_shiny_app()` / `get_optimization_suggestions()` / `optimization_report()`
+3. **Optimize** → `debounced_input()`, `cached_reactive()`, `efficient_data_load()`, `extended_task_wrapper()`, `event_bound()`, `data_module_template()`, `print_memory_tips()`
+4. **Scale** → `print_scaling_tips()`, `shinyproxy_snippet()`, `shinyproxy_scaling_snippet()`
+
+This covers every major function in the package in a realistic end-to-end flow.
+
